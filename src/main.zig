@@ -16,7 +16,7 @@ pub fn main(init: std.process.Init) !void {
     const A: f32 = 1.0;
     init_cond.gaussian(g, T, x0, sigma, A);
     const u: f32 = 1.0;
-    const dt: f32 = 1.1;
+    const dt: f32 = 0.5;
     const c: f32 = u * dt / g.dx();
     const n_steps: usize = @round(g.L / (u * dt));
     for (0..n_steps) |_| {
