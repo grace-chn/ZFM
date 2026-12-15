@@ -8,22 +8,29 @@ const advection = @import("advection.zig");
 const diffusion = @import("diffusion.zig");
 pub fn main(init: std.process.Init) !void {
     const io = init.io;
-    const g = grid.Grid{ .nx = 100, .L = 100.0 };
+    const g = grid.Grid{ .nx = 100, .L = 100.0, .nz = 100, .H = 100.0 };
     const alloc = init.arena.allocator();
-    var T = try alloc.alloc(f32, g.nx);
-    var T_new = try alloc.alloc(f32, g.nx);
+    var T = try alloc.alloc(f32, g.nx * g.nz);
+    var T_new = try alloc.alloc(f32, g.nx * g.nz);
     const x0: f32 = g.L / 2;
+    const z0: f32 = g.H / 2;
     const sigma: f32 = 5.0;
     const A: f32 = 1.0;
-    init_cond.gaussian(g, T, x0, sigma, A);
+    init_cond.gaussian(g, T, x0, z0, sigma, A);
     try output.writeField(io, "output/T_initial.bin", T);
-    const kappa: f32 = 0.5;
-    const dt: f32 = 0.5;
-    const r: f32 = kappa * dt / (g.dx() * g.dx());
+    const u = try alloc.alloc(f32, g.nx * g.nz);
+    @memset(u, 1.0);
+    const w = try alloc.alloc(f32, g.nx * g.nz);
+    @memset(w, 1.0);
+
+    // const kappa: f32 = 0.5;
+    const dt: f32 = 0.25;
+    // const r: f32 = kappa * dt / (g.dx() * g.dx());
     const t_end: f32 = 100.0;
     const n_steps: usize = @round(t_end / dt);
     for (0..n_steps) |_| {
-        diffusion.diffusionStep(g, T, T_new, r);
+        advection.upwindStep2D(g, T, T_new, u, w, dt);
+        //     diffusion.diffusionStep(g, T, T_new, r);
         std.mem.swap([]f32, &T, &T_new);
     }
     try output.writeField(io, "output/T_final.bin", T);
@@ -32,7 +39,7 @@ pub fn main(init: std.process.Init) !void {
     const peak_i = std.mem.indexOfMax(f32, T);
     var total: f32 = 0.0;
     for (T) |val| total += val;
-    total *= g.dx();
-    std.debug.print("r = {d}, steps = {d}\n", .{ r, n_steps });
+    total *= g.dx() * g.dz();
+    // std.debug.print("r = {d}, steps = {d}\n", .{ r, n_steps });
     std.debug.print("peak = {d:.4} at cell {d}, total = {d:.4}\n", .{ peak, peak_i, total });
 }
