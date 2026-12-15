@@ -17,4 +17,12 @@ pub const Grid = struct {
         const k_f: f32 = @floatFromInt(k);
         return (k_f + 0.5) * self.dz();
     }
+    pub fn xu(self: Grid, i: usize) f32 {
+        const i_f: f32 = @floatFromInt(i);
+        return (i_f + 1) * self.dx();
+    }
+    pub fn zw(self: Grid, k: usize) f32 {
+        const k_f: f32 = @floatFromInt(k);
+        return k_f * self.dz();
+    }
 };
