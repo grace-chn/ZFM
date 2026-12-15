@@ -5,6 +5,7 @@ const grid = @import("grid.zig");
 const init_cond = @import("init.zig");
 const output = @import("output.zig");
 const advection = @import("advection.zig");
+const diffusion = @import("diffusion.zig");
 pub fn main(init: std.process.Init) !void {
     const io = init.io;
     const g = grid.Grid{ .nx = 100, .L = 100.0 };
@@ -15,21 +16,23 @@ pub fn main(init: std.process.Init) !void {
     const sigma: f32 = 5.0;
     const A: f32 = 1.0;
     init_cond.gaussian(g, T, x0, sigma, A);
-    const u: f32 = 1.0;
+    try output.writeField(io, "output/T_initial.bin", T);
+    const kappa: f32 = 0.5;
     const dt: f32 = 0.5;
-    const c: f32 = u * dt / g.dx();
-    const n_steps: usize = @round(g.L / (u * dt));
+    const r: f32 = kappa * dt / (g.dx() * g.dx());
+    const t_end: f32 = 100.0;
+    const n_steps: usize = @round(t_end / dt);
     for (0..n_steps) |_| {
-        advection.upwindStep(g, T, T_new, c);
+        diffusion.diffusionStep(g, T, T_new, r);
         std.mem.swap([]f32, &T, &T_new);
     }
-    try output.writeField(io, "output/T_initial.bin", T);
+    try output.writeField(io, "output/T_final.bin", T);
 
     const peak = std.mem.max(f32, T);
     const peak_i = std.mem.indexOfMax(f32, T);
     var total: f32 = 0.0;
     for (T) |val| total += val;
     total *= g.dx();
-    std.debug.print("c = {d}, steps = {d}\n", .{ c, n_steps });
+    std.debug.print("r = {d}, steps = {d}\n", .{ r, n_steps });
     std.debug.print("peak = {d:.4} at cell {d}, total = {d:.4}\n", .{ peak, peak_i, total });
 }
