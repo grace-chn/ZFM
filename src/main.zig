@@ -13,20 +13,20 @@ pub fn main(init: std.process.Init) !void {
     var T = try alloc.alloc(f32, g.nx * g.nz);
     var T_new = try alloc.alloc(f32, g.nx * g.nz);
     const x0: f32 = g.L / 2;
-    const z0: f32 = g.H / 2;
+    // const z0: f32 = g.H / 2;
+    const z0: f32 = 75;
     const sigma: f32 = 5.0;
     const A: f32 = 1.0;
     init_cond.gaussian(g, T, x0, z0, sigma, A);
+    const omega: f32 = 2 * std.math.pi / 200.0;
     try output.writeField(io, "output/T_initial.bin", T);
     const u = try alloc.alloc(f32, g.nx * g.nz);
-    @memset(u, 1.0);
     const w = try alloc.alloc(f32, g.nx * g.nz);
-    @memset(w, 1.0);
-
+    init_cond.rotatingWind(g, u, w, omega);
     // const kappa: f32 = 0.5;
-    const dt: f32 = 0.25;
+    const dt: f32 = 0.125;
     // const r: f32 = kappa * dt / (g.dx() * g.dx());
-    const t_end: f32 = 100.0;
+    const t_end: f32 = 200.0;
     const n_steps: usize = @round(t_end / dt);
     for (0..n_steps) |_| {
         advection.upwindStep2D(g, T, T_new, u, w, dt);
