@@ -16,8 +16,8 @@ pub fn main(init: std.process.Init) !void {
     var u_new = try alloc.alloc(f32, g.nx * g.nz);
     var w = try alloc.alloc(f32, g.nx * (g.nz + 1));
     var w_new = try alloc.alloc(f32, g.nx * (g.nz + 1));
-    const b = try alloc.alloc(f32, g.nx * g.nz);
-    const b_new = try alloc.alloc(f32, g.nx * g.nz);
+    var b = try alloc.alloc(f32, g.nx * g.nz);
+    var b_new = try alloc.alloc(f32, g.nx * g.nz);
     var pi = try alloc.alloc(f32, g.nx * g.nz);
     var pi_new = try alloc.alloc(f32, g.nx * g.nz);
     @memset(u, 0.0);
@@ -31,23 +31,31 @@ pub fn main(init: std.process.Init) !void {
     const sigma: f32 = 1000;
     const A: f32 = 0.065; // m*s^-2
     init_cond.gaussian(g, b, x0, z0, sigma, A);
-    _ = b_new;
     const b_peak = std.mem.max(f32, b);
     const b_idx = std.mem.indexOfMax(f32, b);
     const b_i = b_idx % g.nx;
     const b_k = b_idx / g.nx;
     std.debug.print("b peak = {d:.4} at (i = {d}, k = {d}), w.len = {d}\n", .{ b_peak, b_i, b_k, w.len });
+    var b_sum_start: f32 = 0.0;
+    for (b) |val| b_sum_start += val;
     const dt: f32 = 1.0;
     const cs2: f32 = 50 * 50;
-    const n_steps: usize = 100;
+    const n_steps: usize = 300;
     for (0..n_steps) |_| {
         dynamics.momentumStep(g, u, w, pi, b, u_new, w_new, dt);
         dynamics.pressureStep(g, pi, u_new, w_new, pi_new, cs2, dt);
+        advection.advectScalar(g, b, b_new, u_new, w_new, dt);
         std.mem.swap([]f32, &u, &u_new);
         std.mem.swap([]f32, &w, &w_new);
         std.mem.swap([]f32, &pi, &pi_new);
+        std.mem.swap([]f32, &b, &b_new);
     }
-
+    const b_peak_end = std.mem.max(f32, b);
+    const b_idx_end = std.mem.indexOfMax(f32, b);
+    var b_sum_end: f32 = 0.0;
+    for (b) |val| b_sum_end += val;
+    std.debug.print("b peak = {d:.4} at (i = {d}, k = {d})\n", .{ b_peak_end, b_idx_end % g.nx, b_idx_end / g.nx });
+    std.debug.print("sum of b: start = {d:.4}, end = {d:.4}\n", .{ b_sum_start, b_sum_end });
     // symmetry and extremes of w
     const w_max = std.mem.max(f32, w);
     const w_max_idx = std.mem.indexOfMax(f32, w);
