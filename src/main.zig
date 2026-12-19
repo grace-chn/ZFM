@@ -40,7 +40,7 @@ pub fn main(init: std.process.Init) !void {
     for (b) |val| b_sum_start += val;
     const dt: f32 = 1.0;
     const cs2: f32 = 50 * 50;
-    const n_steps: usize = 300;
+    const n_steps: usize = 600;
     for (0..n_steps) |_| {
         dynamics.momentumStep(g, u, w, pi, b, u_new, w_new, dt);
         dynamics.pressureStep(g, pi, u_new, w_new, pi_new, cs2, dt);
