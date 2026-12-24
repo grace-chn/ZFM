@@ -33,7 +33,7 @@ pub fn upwindStep2D(g: grid.Grid, T: []const f32, T_new: []f32, u: []const f32, 
         }
     }
 }
-pub fn advectScalar(g: grid.Grid, s: []const f32, s_new: []f32, u: []const f32, w: []const f32, dt: f32) void {
+pub fn advectScalar(g: grid.Grid, s: []const f32, s_new: []f32, u: []const f32, w: []const f32, dt: f32, nu: f32) void {
     const dx = g.dx();
     const dz = g.dz();
     for (0..g.nz) |k| {
@@ -53,8 +53,9 @@ pub fn advectScalar(g: grid.Grid, s: []const f32, s_new: []f32, u: []const f32, 
                 (s[idx] - s[down * g.nx + i]) / dz
             else
                 (s[up * g.nx + i] - s[idx]) / dz;
-
-            s_new[idx] = s[idx] - dt * (u_c * dsdx + w_c * dsdz);
+            const lap = (s[k * g.nx + east] - 2 * s[idx] + s[k * g.nx + west]) / (dx * dx) +
+                (s[up * g.nx + i] - 2 * s[idx] + s[down * g.nx + i]) / (dz * dz);
+            s_new[idx] = s[idx] - dt * (u_c * dsdx + w_c * dsdz) + dt * nu * lap;
         }
     }
 }

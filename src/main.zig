@@ -9,7 +9,7 @@ const diffusion = @import("diffusion.zig");
 const dynamics = @import("dynamics.zig");
 pub fn main(init: std.process.Init) !void {
     const io = init.io;
-    const g = grid.Grid{ .nx = 256, .L = 51200.0, .nz = 32, .H = 6400.0 };
+    const g = grid.Grid{ .nx = 512, .L = 51200.0, .nz = 64, .H = 6400.0 };
     const alloc = init.arena.allocator();
     var u = try alloc.alloc(f32, g.nx * g.nz);
     var u_new = try alloc.alloc(f32, g.nx * g.nz);
@@ -25,7 +25,7 @@ pub fn main(init: std.process.Init) !void {
     @memset(w_new, 0.0);
     @memset(pi, 0.0);
     @memset(pi_new, 0.0);
-    init_cond.cosineBubble(g, b, 25600.0, 3000.0, 4000.0, 2000.0, -0.4905);
+    init_cond.cosineBubble(g, b, 25600.0, 3000.0, 4000.0, 2000.0, -0.5426);
     const b_peak = std.mem.min(f32, b);
     const b_idx = std.mem.indexOfMin(f32, b);
     const b_i = b_idx % g.nx;
@@ -33,13 +33,14 @@ pub fn main(init: std.process.Init) !void {
     std.debug.print("b peak = {d:.4} at (i = {d}, k = {d}), w.len = {d}\n", .{ b_peak, b_i, b_k, w.len });
     var b_sum_start: f32 = 0.0;
     for (b) |val| b_sum_start += val;
-    const dt: f32 = 0.5;
+    const dt: f32 = 0.25;
     const cs2: f32 = 150 * 150;
-    const n_steps: usize = 1800;
+    const nu: f32 = 75.0;
+    const n_steps: usize = 3600;
     for (0..n_steps) |_| {
-        dynamics.momentumStep(g, u, w, pi, b, u_new, w_new, dt);
+        dynamics.momentumStep(g, u, w, pi, b, u_new, w_new, dt, nu);
         dynamics.pressureStep(g, pi, u_new, w_new, pi_new, cs2, dt);
-        advection.advectScalar(g, b, b_new, u_new, w_new, dt);
+        advection.advectScalar(g, b, b_new, u_new, w_new, dt, nu);
         std.mem.swap([]f32, &u, &u_new);
         std.mem.swap([]f32, &w, &w_new);
         std.mem.swap([]f32, &pi, &pi_new);
@@ -69,6 +70,14 @@ pub fn main(init: std.process.Init) !void {
     }
     std.debug.print("sum of pi = {e}, largest |pi| = {e}\n", .{ pi_sum, pi_absmax });
     std.debug.print("b[128] = {d:.4}\n", .{b[128]});
+    // front position: rightmost ground cell colder than -1 K
+    const threshold: f32 = -9.81 / 300.0;
+    var front_i: usize = g.nx / 2;
+    for (g.nx / 2..g.nx) |i| {
+        if (b[i] <= threshold) front_i = i;
+    }
+    const front_dist = g.x(front_i) - g.L / 2;
+    std.debug.print("front position = {d:.2} km from centre\n", .{front_dist / 1000.0});
     try output.writeField(io, "output/b_final.bin", b);
     try output.writeField(io, "output/w_final.bin", w);
 }

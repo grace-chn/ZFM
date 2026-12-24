@@ -1,5 +1,5 @@
 const grid = @import("grid.zig");
-pub fn momentumStep(g: grid.Grid, u: []const f32, w: []const f32, pi: []const f32, b: []const f32, u_new: []f32, w_new: []f32, dt: f32) void {
+pub fn momentumStep(g: grid.Grid, u: []const f32, w: []const f32, pi: []const f32, b: []const f32, u_new: []f32, w_new: []f32, dt: f32, nu: f32) void {
     const dx = g.dx();
     const dz = g.dz();
     for (0..g.nz) |k| {
@@ -23,7 +23,9 @@ pub fn momentumStep(g: grid.Grid, u: []const f32, w: []const f32, pi: []const f3
 
             const adv = u[idx] * dudx + w_u * dudz;
             const pgf = (pi[k * g.nx + east] - pi[idx]) / dx;
-            u_new[idx] = u[idx] - dt * (adv + pgf);
+            const lap = (u[k * g.nx + east] - 2 * u[idx] + u[k * g.nx + west]) / (dx * dx) +
+                (u[up * g.nx + i] - 2 * u[idx] + u[down * g.nx + i]) / (dz * dz);
+            u_new[idx] = u[idx] - dt * (adv + pgf) + dt * nu * lap;
         }
     }
     for (1..g.nz) |k| {
@@ -46,7 +48,9 @@ pub fn momentumStep(g: grid.Grid, u: []const f32, w: []const f32, pi: []const f3
             const adv = u_w * dwdx + w[idx] * dwdz;
             const pgf = (pi[idx] - pi[below]) / dz;
             const b_face = 0.5 * (b[idx] + b[below]);
-            w_new[idx] = w[idx] + dt * (-adv - pgf + b_face);
+            const lap = (w[k * g.nx + east] - 2 * w[idx] + w[k * g.nx + west]) / (dx * dx) +
+                (w[(k + 1) * g.nx + i] - 2 * w[idx] + w[below]) / (dz * dz);
+            w_new[idx] = w[idx] + dt * (-adv - pgf + b_face) + dt * nu * lap;
         }
     }
 }
