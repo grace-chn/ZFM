@@ -25,6 +25,10 @@ pub fn main(init: std.process.Init) !void {
     @memset(w_new, 0.0);
     @memset(pi, 0.0);
     @memset(pi_new, 0.0);
+    const du = try alloc.alloc(f32, g.nx * g.nz);
+    const dw = try alloc.alloc(f32, g.nx * (g.nz + 1));
+    const db = try alloc.alloc(f32, g.nx * g.nz);
+    @memset(dw, 0.0);
     init_cond.cosineBubble(g, b, 25600.0, 3000.0, 4000.0, 2000.0, -0.5426);
     const b_peak = std.mem.min(f32, b);
     const b_idx = std.mem.indexOfMin(f32, b);
@@ -38,9 +42,11 @@ pub fn main(init: std.process.Init) !void {
     const nu: f32 = 75.0;
     const n_steps: usize = 3600;
     for (0..n_steps) |_| {
-        dynamics.momentumStep(g, u, w, pi, b, u_new, w_new, dt, nu);
+        dynamics.momentumSlowTendency(g, u, w, du, dw, nu);
+        dynamics.momentumFastStep(g, u, w, pi, b, du, dw, u_new, w_new, dt);
         dynamics.pressureStep(g, pi, u_new, w_new, pi_new, cs2, dt);
-        advection.advectScalar(g, b, b_new, u_new, w_new, dt, nu);
+        advection.scalarTendency(g, b, db, u_new, w_new, nu);
+        dynamics.applyTendency(b, db, b_new, dt);
         std.mem.swap([]f32, &u, &u_new);
         std.mem.swap([]f32, &w, &w_new);
         std.mem.swap([]f32, &pi, &pi_new);
