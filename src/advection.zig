@@ -47,13 +47,51 @@ pub fn scalarTendency(g: grid.Grid, s: []const f32, ds: []f32, u: []const f32, w
             const u_l = u[k * g.nx + west];
             const w_t = w[(k + 1) * g.nx + i];
             const w_b = w[idx];
-            const f_r = u_r * (if (u_r >= 0) s[idx] else s[k * g.nx + east]);
-            const f_l = u_l * (if (u_l >= 0) s[k * g.nx + west] else s[idx]);
-            const g_t = w_t * (if (w_t >= 0) s[idx] else s[up * g.nx + i]);
-            const g_b = w_b * (if (w_b >= 0) s[down * g.nx + i] else s[idx]);
+            const f_r = u_r * faceX(g, s, k, i, u_r);
+            const f_l = u_l * faceX(g, s, k, west, u_l);
+            const g_t = w_t * faceZ(g, s, i, k + 1, w_t);
+            const g_b = w_b * faceZ(g, s, i, k, w_b);
             const lap = (s[k * g.nx + east] - 2 * s[idx] + s[k * g.nx + west]) / (dx * dx) +
                 (s[up * g.nx + i] - 2 * s[idx] + s[down * g.nx + i]) / (dz * dz);
             ds[idx] = -(f_r - f_l) / dx - (g_t - g_b) / dz + nu * lap;
         }
     }
+}
+pub fn face5(v: f32, pm2: f32, pm1: f32, p0: f32, p1: f32, p2: f32, p3: f32) f32 {
+    return if (v >= 0) (2 * pm2 - 13 * pm1 + 47 * p0 + 27 * p1 - 3 * p2) / 60.0 else (2 * p3 - 13 * p2 + 47 * p1 + 27 * p0 - 3 * pm1) / 60.0;
+}
+pub fn face3(v: f32, pm1: f32, p0: f32, p1: f32, p2: f32) f32 {
+    return if (v >= 0) (-pm1 + 5 * p0 + 2 * p1) / 6.0 else (-p2 + 5 * p1 + 2 * p0) / 6.0;
+}
+pub fn faceX(g: grid.Grid, s: []const f32, k: usize, i: usize, v: f32) f32 {
+    const row = k * g.nx;
+    return face5(
+        v,
+        s[row + g.wrapX(i, -2)],
+        s[row + g.wrapX(i, -1)],
+        s[row + i],
+        s[row + g.wrapX(i, 1)],
+        s[row + g.wrapX(i, 2)],
+        s[row + g.wrapX(i, 3)],
+    );
+}
+pub fn faceZ(g: grid.Grid, s: []const f32, i: usize, m: usize, v: f32) f32 {
+    const nz = g.nz;
+    const nx = g.nx;
+    if (m == 0 or m == nz) return 0.0;
+    if (m == 1 or m == nz - 1) {
+        return if (v >= 0) s[(m - 1) * nx + i] else s[m * nx + i];
+    }
+    if (m == 2 or m == nz - 2) {
+        return face3(v, s[(m - 2) * nx + i], s[(m - 1) * nx + i], s[m * nx + i], s[(m + 1) * nx + i]);
+    }
+    return face5(
+        v,
+        s[(m - 3) * nx + i],
+        s[(m - 2) * nx + i],
+        s[(m - 1) * nx + i],
+        s[m * nx + i],
+        s[(m + 1) * nx + i],
+        s[(m + 2) * nx + i],
+    );
 }

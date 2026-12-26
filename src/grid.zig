@@ -25,4 +25,9 @@ pub const Grid = struct {
         const k_f: f32 = @floatFromInt(k);
         return k_f * self.dz();
     }
+    pub fn wrapX(self: Grid, i: usize, offset: isize) usize {
+        const shifted: isize = @as(isize, @intCast(i)) + offset;
+        const n: isize = @intCast(self.nx);
+        return @intCast(@mod(shifted, n));
+    }
 };

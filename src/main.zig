@@ -9,7 +9,7 @@ const diffusion = @import("diffusion.zig");
 const dynamics = @import("dynamics.zig");
 pub fn main(init: std.process.Init) !void {
     const io = init.io;
-    const g = grid.Grid{ .nx = 256, .L = 51200.0, .nz = 32, .H = 6400.0 };
+    const g = grid.Grid{ .nx = 512, .L = 51200.0, .nz = 64, .H = 6400.0 };
     const alloc = init.arena.allocator();
     var u = try alloc.alloc(f32, g.nx * g.nz);
     var u_new = try alloc.alloc(f32, g.nx * g.nz);
@@ -37,10 +37,10 @@ pub fn main(init: std.process.Init) !void {
     std.debug.print("b peak = {d:.4} at (i = {d}, k = {d}), w.len = {d}\n", .{ b_peak, b_i, b_k, w.len });
     var b_sum_start: f32 = 0.0;
     for (b) |val| b_sum_start += val;
-    const dt: f32 = 0.5;
+    const dt: f32 = 0.25;
     const cs2: f32 = 150 * 150;
     const nu: f32 = 75.0;
-    const n_steps: usize = 1800;
+    const n_steps: usize = 3600;
     const alphas = [_]f32{ 1.0 / 3.0, 0.5, 1.0 };
     for (0..n_steps) |_| {
         @memcpy(u_new, u);
@@ -64,6 +64,7 @@ pub fn main(init: std.process.Init) !void {
     const b_idx_end = std.mem.indexOfMin(f32, b);
     var b_sum_end: f32 = 0.0;
     for (b) |val| b_sum_end += val;
+    std.debug.print("warmest b = {e}\n", .{std.mem.max(f32, b)});
     std.debug.print("b peak = {d:.4} at (i = {d}, k = {d})\n", .{ b_peak_end, b_idx_end % g.nx, b_idx_end / g.nx });
     std.debug.print("sum of b: start = {d:.4}, end = {d:.4}\n", .{ b_sum_start, b_sum_end });
     const w_max = std.mem.max(f32, w);
