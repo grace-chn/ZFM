@@ -19,45 +19,37 @@ pub fn momentumSlowTendency(g: grid.Grid, u: []const f32, w: []const f32, du: []
             const east = if (i == g.nx - 1) 0 else i + 1;
             const down = if (k == 0) k else k - 1;
             const up = if (k == g.nz - 1) k else k + 1;
-            const w_u = 0.25 * (w[k * g.nx + i] + w[k * g.nx + east] +
-                w[(k + 1) * g.nx + i] + w[(k + 1) * g.nx + east]);
-
-            const dudx = if (u[idx] >= 0)
-                (u[idx] - u[k * g.nx + west]) / dx
-            else
-                (u[k * g.nx + east] - u[idx]) / dx;
-            const dudz = if (w_u >= 0)
-                (u[idx] - u[down * g.nx + i]) / dz
-            else
-                (u[up * g.nx + i] - u[idx]) / dz;
-
-            const adv = u[idx] * dudx + w_u * dudz;
+            const u_lc = 0.5 * (u[k * g.nx + west] + u[idx]);
+            const u_rc = 0.5 * (u[idx] + u[k * g.nx + east]);
+            const w_bc = 0.5 * (w[k * g.nx + i] + w[k * g.nx + east]);
+            const w_tc = 0.5 * (w[(k + 1) * g.nx + i] + w[(k + 1) * g.nx + east]);
+            const f_l = u_lc * (if (u_lc >= 0) u[k * g.nx + west] else u[idx]);
+            const f_r = u_rc * (if (u_rc >= 0) u[idx] else u[k * g.nx + east]);
+            const g_b = w_bc * (if (w_bc >= 0) u[down * g.nx + i] else u[idx]);
+            const g_t = w_tc * (if (w_tc >= 0) u[idx] else u[up * g.nx + i]);
             const lap = (u[k * g.nx + east] - 2 * u[idx] + u[k * g.nx + west]) / (dx * dx) +
                 (u[up * g.nx + i] - 2 * u[idx] + u[down * g.nx + i]) / (dz * dz);
-            du[idx] = -adv + nu * lap;
+            du[idx] = -(f_r - f_l) / dx - (g_t - g_b) / dz + nu * lap;
         }
     }
     for (1..g.nz) |k| {
         for (0..g.nx) |i| {
             const idx = k * g.nx + i;
             const below = (k - 1) * g.nx + i;
+            const above = (k + 1) * g.nx + i;
             const west = if (i == 0) g.nx - 1 else i - 1;
             const east = if (i == g.nx - 1) 0 else i + 1;
-            const u_w = 0.25 * (u[k * g.nx + i] + u[k * g.nx + west] +
-                u[(k - 1) * g.nx + i] + u[(k - 1) * g.nx + west]);
-            const dwdx = if (u_w >= 0)
-                (w[idx] - w[k * g.nx + west]) / dx
-            else
-                (w[k * g.nx + east] - w[idx]) / dx;
-            const dwdz = if (w[idx] >= 0)
-                (w[idx] - w[below]) / dz
-            else
-                (w[(k + 1) * g.nx + i] - w[idx]) / dz;
-
-            const adv = u_w * dwdx + w[idx] * dwdz;
+            const w_bc = 0.5 * (w[below] + w[idx]);
+            const w_tc = 0.5 * (w[idx] + w[above]);
+            const u_lc = 0.5 * (u[(k - 1) * g.nx + west] + u[k * g.nx + west]);
+            const u_rc = 0.5 * (u[(k - 1) * g.nx + i] + u[k * g.nx + i]);
+            const g_b = w_bc * (if (w_bc >= 0) w[below] else w[idx]);
+            const g_t = w_tc * (if (w_tc >= 0) w[idx] else w[above]);
+            const f_l = u_lc * (if (u_lc >= 0) w[k * g.nx + west] else w[idx]);
+            const f_r = u_rc * (if (u_rc >= 0) w[idx] else w[k * g.nx + east]);
             const lap = (w[k * g.nx + east] - 2 * w[idx] + w[k * g.nx + west]) / (dx * dx) +
-                (w[(k + 1) * g.nx + i] - 2 * w[idx] + w[below]) / (dz * dz);
-            dw[idx] = -adv + nu * lap;
+                (w[above] - 2 * w[idx] + w[below]) / (dz * dz);
+            dw[idx] = -(f_r - f_l) / dx - (g_t - g_b) / dz + nu * lap;
         }
     }
 }
