@@ -41,12 +41,20 @@ pub fn main(init: std.process.Init) !void {
     const cs2: f32 = 150 * 150;
     const nu: f32 = 75.0;
     const n_steps: usize = 3600;
+    const alphas = [_]f32{ 1.0 / 3.0, 0.5, 1.0 };
     for (0..n_steps) |_| {
-        dynamics.momentumSlowTendency(g, u, w, du, dw, nu);
-        dynamics.momentumFastStep(g, u, w, pi, b, du, dw, u_new, w_new, dt);
-        dynamics.pressureStep(g, pi, u_new, w_new, pi_new, cs2, dt);
-        advection.scalarTendency(g, b, db, u_new, w_new, nu);
-        dynamics.applyTendency(b, db, b_new, dt);
+        @memcpy(u_new, u);
+        @memcpy(w_new, w);
+        @memcpy(pi_new, pi);
+        @memcpy(b_new, b);
+        for (alphas) |a| {
+            const dts = a * dt;
+            dynamics.momentumSlowTendency(g, u_new, w_new, du, dw, nu);
+            advection.scalarTendency(g, b_new, db, u_new, w_new, nu);
+            dynamics.momentumFastStep(g, u, w, pi, b_new, du, dw, u_new, w_new, dts);
+            dynamics.pressureStep(g, pi, u_new, w_new, pi_new, cs2, dts);
+            dynamics.applyTendency(b, db, b_new, dts);
+        }
         std.mem.swap([]f32, &u, &u_new);
         std.mem.swap([]f32, &w, &w_new);
         std.mem.swap([]f32, &pi, &pi_new);
