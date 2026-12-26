@@ -1,6 +1,6 @@
 const grid = @import("grid.zig");
 const advection = @import("advection.zig");
-pub fn pressureStep(g: grid.Grid, pi: []const f32, u_new: []const f32, w_new: []const f32, pi_new: []f32, cs2: f32, dt: f32) void {
+pub fn pressureStep(g: grid.Grid, pi: []const f64, u_new: []const f64, w_new: []const f64, pi_new: []f64, cs2: f64, dt: f64) void {
     for (0..g.nz) |k| {
         for (0..g.nx) |i| {
             const idx = k * g.nx + i;
@@ -10,7 +10,7 @@ pub fn pressureStep(g: grid.Grid, pi: []const f32, u_new: []const f32, w_new: []
         }
     }
 }
-pub fn momentumSlowTendency(g: grid.Grid, u: []const f32, w: []const f32, du: []f32, dw: []f32, nu: f32) void {
+pub fn momentumSlowTendency(g: grid.Grid, u: []const f64, w: []const f64, du: []f64, dw: []f64, nu: f64) void {
     const dx = g.dx();
     const dz = g.dz();
     for (0..g.nz) |k| {
@@ -54,7 +54,7 @@ pub fn momentumSlowTendency(g: grid.Grid, u: []const f32, w: []const f32, du: []
         }
     }
 }
-pub fn momentumFastStep(g: grid.Grid, u: []const f32, w: []const f32, pi: []const f32, b: []const f32, du: []const f32, dw: []const f32, u_new: []f32, w_new: []f32, dt: f32) void {
+pub fn momentumFastStep(g: grid.Grid, u: []const f64, w: []const f64, pi: []const f64, b: []const f64, du: []const f64, dw: []const f64, u_new: []f64, w_new: []f64, dt: f64) void {
     const dx = g.dx();
     const dz = g.dz();
     for (0..g.nz) |k| {
@@ -75,7 +75,7 @@ pub fn momentumFastStep(g: grid.Grid, u: []const f32, w: []const f32, pi: []cons
         }
     }
 }
-pub fn applyTendency(old: []const f32, tend: []const f32, new: []f32, dt: f32) void {
+pub fn applyTendency(old: []const f64, tend: []const f64, new: []f64, dt: f64) void {
     for (old, tend, new) |o, t, *n| {
         n.* = o + dt * t;
     }

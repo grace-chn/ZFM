@@ -1,11 +1,11 @@
 const grid = @import("grid.zig");
-pub fn upwindStep(g: grid.Grid, T: []const f32, T_new: []f32, c: f32) void {
+pub fn upwindStep(g: grid.Grid, T: []const f64, T_new: []f64, c: f64) void {
     for (0..g.nx) |i| {
         const west = if (i == 0) g.nx - 1 else i - 1;
         T_new[i] = T[i] - c * (T[i] - T[west]);
     }
 }
-pub fn upwindStep2D(g: grid.Grid, T: []const f32, T_new: []f32, u: []const f32, w: []const f32, dt: f32) void {
+pub fn upwindStep2D(g: grid.Grid, T: []const f64, T_new: []f64, u: []const f64, w: []const f64, dt: f64) void {
     const dx = g.dx();
     const dz = g.dz();
     for (0..g.nx) |i| {
@@ -33,7 +33,7 @@ pub fn upwindStep2D(g: grid.Grid, T: []const f32, T_new: []f32, u: []const f32, 
         }
     }
 }
-pub fn scalarTendency(g: grid.Grid, s: []const f32, ds: []f32, u: []const f32, w: []const f32, nu: f32) void {
+pub fn scalarTendency(g: grid.Grid, s: []const f64, ds: []f64, u: []const f64, w: []const f64, nu: f64) void {
     const dx = g.dx();
     const dz = g.dz();
     for (0..g.nz) |k| {
@@ -57,13 +57,13 @@ pub fn scalarTendency(g: grid.Grid, s: []const f32, ds: []f32, u: []const f32, w
         }
     }
 }
-pub fn face5(v: f32, pm2: f32, pm1: f32, p0: f32, p1: f32, p2: f32, p3: f32) f32 {
+pub fn face5(v: f64, pm2: f64, pm1: f64, p0: f64, p1: f64, p2: f64, p3: f64) f64 {
     return if (v >= 0) (2 * pm2 - 13 * pm1 + 47 * p0 + 27 * p1 - 3 * p2) / 60.0 else (2 * p3 - 13 * p2 + 47 * p1 + 27 * p0 - 3 * pm1) / 60.0;
 }
-pub fn face3(v: f32, pm1: f32, p0: f32, p1: f32, p2: f32) f32 {
+pub fn face3(v: f64, pm1: f64, p0: f64, p1: f64, p2: f64) f64 {
     return if (v >= 0) (-pm1 + 5 * p0 + 2 * p1) / 6.0 else (-p2 + 5 * p1 + 2 * p0) / 6.0;
 }
-pub fn faceX(g: grid.Grid, s: []const f32, k: usize, i: usize, v: f32) f32 {
+pub fn faceX(g: grid.Grid, s: []const f64, k: usize, i: usize, v: f64) f64 {
     const row = k * g.nx;
     return face5(
         v,
@@ -75,7 +75,7 @@ pub fn faceX(g: grid.Grid, s: []const f32, k: usize, i: usize, v: f32) f32 {
         s[row + g.wrapX(i, 3)],
     );
 }
-pub fn faceZ(g: grid.Grid, s: []const f32, i: usize, m: usize, v: f32, nrows: usize) f32 {
+pub fn faceZ(g: grid.Grid, s: []const f64, i: usize, m: usize, v: f64, nrows: usize) f64 {
     const nz = nrows;
     const nx = g.nx;
     if (m == 0 or m == nz) return 0.0;

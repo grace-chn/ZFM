@@ -1,6 +1,6 @@
 const grid = @import("grid.zig");
 const std = @import("std");
-pub fn gaussian(g: grid.Grid, T: []f32, x0: f32, z0: f32, sigma: f32, A: f32) void {
+pub fn gaussian(g: grid.Grid, T: []f64, x0: f64, z0: f64, sigma: f64, A: f64) void {
     for (0..g.nx) |i| {
         const x = g.x(i);
         const gx = A * @exp((-(x - x0) * (x - x0)) / (2 * (sigma * sigma)));
@@ -10,7 +10,7 @@ pub fn gaussian(g: grid.Grid, T: []f32, x0: f32, z0: f32, sigma: f32, A: f32) vo
         }
     }
 }
-pub fn rotatingWind(g: grid.Grid, u: []f32, w: []f32, omega: f32) void {
+pub fn rotatingWind(g: grid.Grid, u: []f64, w: []f64, omega: f64) void {
     for (0..g.nx) |i| {
         for (0..g.nz) |k| {
             const x = g.x(i);
@@ -23,7 +23,7 @@ pub fn rotatingWind(g: grid.Grid, u: []f32, w: []f32, omega: f32) void {
         }
     }
 }
-pub fn cosineBubble(g: grid.Grid, b: []f32, xc: f32, zc: f32, xr: f32, zr: f32, amp: f32) void {
+pub fn cosineBubble(g: grid.Grid, b: []f64, xc: f64, zc: f64, xr: f64, zr: f64, amp: f64) void {
     for (0..g.nz) |k| {
         for (0..g.nx) |i| {
             const x = g.x(i);
