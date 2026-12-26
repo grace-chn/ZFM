@@ -49,8 +49,8 @@ pub fn scalarTendency(g: grid.Grid, s: []const f32, ds: []f32, u: []const f32, w
             const w_b = w[idx];
             const f_r = u_r * faceX(g, s, k, i, u_r);
             const f_l = u_l * faceX(g, s, k, west, u_l);
-            const g_t = w_t * faceZ(g, s, i, k + 1, w_t);
-            const g_b = w_b * faceZ(g, s, i, k, w_b);
+            const g_t = w_t * faceZ(g, s, i, k + 1, w_t, g.nz);
+            const g_b = w_b * faceZ(g, s, i, k, w_b, g.nz);
             const lap = (s[k * g.nx + east] - 2 * s[idx] + s[k * g.nx + west]) / (dx * dx) +
                 (s[up * g.nx + i] - 2 * s[idx] + s[down * g.nx + i]) / (dz * dz);
             ds[idx] = -(f_r - f_l) / dx - (g_t - g_b) / dz + nu * lap;
@@ -75,8 +75,8 @@ pub fn faceX(g: grid.Grid, s: []const f32, k: usize, i: usize, v: f32) f32 {
         s[row + g.wrapX(i, 3)],
     );
 }
-pub fn faceZ(g: grid.Grid, s: []const f32, i: usize, m: usize, v: f32) f32 {
-    const nz = g.nz;
+pub fn faceZ(g: grid.Grid, s: []const f32, i: usize, m: usize, v: f32, nrows: usize) f32 {
+    const nz = nrows;
     const nx = g.nx;
     if (m == 0 or m == nz) return 0.0;
     if (m == 1 or m == nz - 1) {

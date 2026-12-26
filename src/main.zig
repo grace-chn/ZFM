@@ -91,8 +91,17 @@ pub fn main(init: std.process.Init) !void {
     for (g.nx / 2..g.nx) |i| {
         if (b[i] <= threshold) front_i = i;
     }
-    const front_dist = g.x(front_i) - g.L / 2;
-    std.debug.print("front position = {d:.2} km from centre\n", .{front_dist / 1000.0});
+    // interpolate between the last cold cell and the next one
+    var front_x = g.x(front_i);
+    if (front_i + 1 < g.nx) {
+        const b0 = b[front_i]; // last cell at or below the threshold
+        const b1 = b[front_i + 1]; // first cell above it
+        if (b0 <= threshold and b1 > threshold) {
+            front_x += g.dx() * (b0 - threshold) / (b0 - b1);
+        }
+    }
+    const front_dist = front_x - g.L / 2;
+    std.debug.print("front position = {d:.3} km from centre\n", .{front_dist / 1000.0});
     try output.writeField(io, "output/b_final.bin", b);
     try output.writeField(io, "output/w_final.bin", w);
 }
