@@ -43,19 +43,17 @@ pub fn scalarTendency(g: grid.Grid, s: []const f32, ds: []f32, u: []const f32, w
             const east = if (i == g.nx - 1) 0 else i + 1;
             const down = if (k == 0) k else k - 1;
             const up = if (k == g.nz - 1) k else k + 1;
-            const u_c = 0.5 * (u[idx] + u[k * g.nx + west]);
-            const w_c = 0.5 * (w[idx] + w[(k + 1) * g.nx + i]);
-            const dsdx = if (u_c >= 0)
-                (s[idx] - s[k * g.nx + west]) / dx
-            else
-                (s[k * g.nx + east] - s[idx]) / dx;
-            const dsdz = if (w_c >= 0)
-                (s[idx] - s[down * g.nx + i]) / dz
-            else
-                (s[up * g.nx + i] - s[idx]) / dz;
+            const u_r = u[idx];
+            const u_l = u[k * g.nx + west];
+            const w_t = w[(k + 1) * g.nx + i];
+            const w_b = w[idx];
+            const f_r = u_r * (if (u_r >= 0) s[idx] else s[k * g.nx + east]);
+            const f_l = u_l * (if (u_l >= 0) s[k * g.nx + west] else s[idx]);
+            const g_t = w_t * (if (w_t >= 0) s[idx] else s[up * g.nx + i]);
+            const g_b = w_b * (if (w_b >= 0) s[down * g.nx + i] else s[idx]);
             const lap = (s[k * g.nx + east] - 2 * s[idx] + s[k * g.nx + west]) / (dx * dx) +
                 (s[up * g.nx + i] - 2 * s[idx] + s[down * g.nx + i]) / (dz * dz);
-            ds[idx] = -(u_c * dsdx + w_c * dsdz) + nu * lap;
+            ds[idx] = -(f_r - f_l) / dx - (g_t - g_b) / dz + nu * lap;
         }
     }
 }
