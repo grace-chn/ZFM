@@ -1,5 +1,6 @@
 const grid = @import("grid.zig");
 const std = @import("std");
+const base_state = @import("base_state.zig");
 pub fn gaussian(g: grid.Grid, T: []f64, x0: f64, z0: f64, sigma: f64, A: f64) void {
     for (0..g.nx) |i| {
         const x = g.x(i);
@@ -37,6 +38,16 @@ pub fn cosineBubble(g: grid.Grid, b: []f64, xc: f64, zc: f64, xr: f64, zr: f64, 
             } else {
                 b[k * g.nx + i] = 0.0;
             }
+        }
+    }
+}
+pub fn strakaCompressible(g: grid.Grid, base: base_state.BaseState, t_prime: []const f64, rho: []f64, rho_theta: []f64) void {
+    for (0..g.nz) |k| {
+        for (0..g.nx) |i| {
+            const idx = k * g.nx + i;
+            const theta = base.theta[k] + t_prime[idx] / base.exner[k];
+            rho_theta[idx] = base.rho_theta[k];
+            rho[idx] = rho_theta[idx] / theta;
         }
     }
 }
