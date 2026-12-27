@@ -9,7 +9,7 @@ parser.add_argument("--L", type=float, default=20000.0, help="domain width (m)")
 parser.add_argument("--H", type=float, default=10000.0, help="domain height (m)")
 parser.add_argument("--save", default=None, help="save to this file instead of showing")
 args = parser.parse_args()
-data = np.fromfile(args.path, dtype=np.float32)
+data = np.fromfile(args.path, dtype=np.float64)
 nx, nz = args.nx, args.nz
 if data.size == nx * nz:
     rows = nz
