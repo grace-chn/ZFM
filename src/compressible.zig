@@ -91,6 +91,8 @@ pub fn run(g: grid.Grid, alloc: std.mem.Allocator, io: std.Io) !void {
     for (W) |val| max_W = @max(max_W, @abs(val));
     var min_thp: f64 = 0.0;
     var min_idx: usize = 0;
+    var max_thp: f64 = 0.0;
+    var max_idx: usize = 0;
     for (0..g.nz) |k| {
         for (0..g.nx) |i| {
             const idx = k * g.nx + i;
@@ -99,6 +101,10 @@ pub fn run(g: grid.Grid, alloc: std.mem.Allocator, io: std.Io) !void {
                 min_thp = thp;
                 min_idx = idx;
             }
+            if (thp > max_thp) {
+                max_thp = thp;
+                max_idx = idx;
+            }
         }
     }
     std.debug.print("mass:  start = {d:.6}, end = {d:.6}, rel change = {e}\n", .{ mass_start, mass_end, (mass_end - mass_start) / mass_start });
@@ -106,6 +112,7 @@ pub fn run(g: grid.Grid, alloc: std.mem.Allocator, io: std.Io) !void {
     std.debug.print("max |U| = {e}, max |W| = {e}\n", .{ max_U, max_W });
     std.debug.print("w max = {d:.4}, w min = {d:.4} m/s\n", .{ std.mem.max(f64, w), std.mem.min(f64, w) });
     std.debug.print("coldest theta' = {d:.4} K at (i = {d}, k = {d})\n", .{ min_thp, min_idx % g.nx, min_idx / g.nx });
+    std.debug.print("warmest theta' = {d:.4} K at (i = {d}, k = {d})\n", .{ max_thp, max_idx % g.nx, max_idx / g.nx });
     // front position: rightmost ground cell with theta' <= -1 K, interpolated
     const threshold: f64 = -1.0;
     var front_i: usize = g.nx / 2;

@@ -75,11 +75,13 @@ pub fn faceX(g: grid.Grid, s: []const f64, k: usize, i: usize, v: f64) f64 {
         s[row + g.wrapX(i, 3)],
     );
 }
+pub const near_wall_centered = true;
 pub fn faceZ(g: grid.Grid, s: []const f64, i: usize, m: usize, v: f64, nrows: usize) f64 {
     const nz = nrows;
     const nx = g.nx;
     if (m == 0 or m == nz) return 0.0;
     if (m == 1 or m == nz - 1) {
+        if (near_wall_centered) return 0.5 * (s[(m - 1) * nx + i] + s[m * nx + i]);
         return if (v >= 0) s[(m - 1) * nx + i] else s[m * nx + i];
     }
     if (m == 2 or m == nz - 2) {
