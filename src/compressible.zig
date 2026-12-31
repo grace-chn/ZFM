@@ -46,9 +46,13 @@ pub fn run(g: grid.Grid, alloc: std.mem.Allocator, io: std.Io) !void {
 
     var mass_start: f64 = 0.0;
     var heat_start: f64 = 0.0;
-    for (rho, rho_theta) |r, rt| {
-        mass_start += r;
-        heat_start += rt;
+    for (0..g.nz) |k| {
+        const dzk = g.dz_c[k];
+        for (0..g.nx) |i| {
+            const idx = k * g.nx + i;
+            mass_start += rho[idx] * dzk;
+            heat_start += rho_theta[idx] * dzk;
+        }
     }
     std.debug.print("bubble = {d} K, dt = {d} s, steps = {d}\n", .{ bubble_amp, dt, n_steps });
     // ---------------- RK3 time loop ----------------
@@ -81,9 +85,13 @@ pub fn run(g: grid.Grid, alloc: std.mem.Allocator, io: std.Io) !void {
     compressible_dynamics.diagnose(g, base, rho, U, W, rho_theta, u, w, theta, p_prime);
     var mass_end: f64 = 0.0;
     var heat_end: f64 = 0.0;
-    for (rho, rho_theta) |r, rt| {
-        mass_end += r;
-        heat_end += rt;
+    for (0..g.nz) |k| {
+        const dzk = g.dz_c[k];
+        for (0..g.nx) |i| {
+            const idx = k * g.nx + i;
+            mass_end += rho[idx] * dzk;
+            heat_end += rho_theta[idx] * dzk;
+        }
     }
     var max_U: f64 = 0.0;
     for (U) |val| max_U = @max(max_U, @abs(val));
@@ -134,4 +142,5 @@ pub fn run(g: grid.Grid, alloc: std.mem.Allocator, io: std.Io) !void {
     }
     try output.writeField(io, "output/theta_prime_final.bin", theta);
     try output.writeField(io, "output/w_final.bin", w);
+    try output.writeField(io, "output/z_face.bin", g.z_face);
 }
